@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Company v3 - Automation Hub</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --purple: #8b5cf6;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; color: var(--accent); }
+    p.sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px; color: #e2e8f0; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 8px 0 4px; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    button {
+      flex: 1 1 auto;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: #0f172a;
+      background: var(--accent);
+    }
+    button.green { background: var(--green); color: #052e16; }
+    button.purple { background: var(--purple); color: #ffffff; }
+    button.secondary { background: #334155; color: var(--text); }
+    .status {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+    .ok { color: #4ade80; }
+    .err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 AI Company v3</h1>
+    <p class="sub">E-commerce AI Worker & Zapier Webhook Automation Hub</p>
+
+    <!-- Settings Card -->
+    <div class="card">
+      <h2>1. Settings (सिर्फ आपके फ़ोन में सेव होंगी)</h2>
+      <label for="apiKey">Gemini API Key</label>
+      <input id="apiKey" type="password" placeholder="AIza..." />
+
+      <label for="webhookUrl">Zapier / Make Webhook URL</label>
+      <input id="webhookUrl" type="url" placeholder="https://hooks.zapier.com/hooks/catch/..." />
+
+      <div class="btn-row">
+        <button class="green" onclick="saveSettings()">💾 Save Settings</button>
+      </div>
+      <div id="settingsStatus" class="status"></div>
+    </div>
+
+    <!-- Input Card -->
+    <div class="card">
+      <h2>2. Input Task / Message</h2>
+      <label for="taskInput">यहाँ ई-कॉमर्स मैसेज या टास्क लिखें:</label>
+      <textarea id="taskInput" placeholder="उदाहरण: कस्टमर पूछ रहा है कि ऑर्डर #1024 कब डिलीवर होगा..."></textarea>
+
+      <div class="btn-row">
+        <button onclick="runWorker(1)">🤖 Worker 1: Smart Reply</button>
+        <button class="secondary" onclick="runWorker(2)">📊 Worker 2: Summary & Action</button>
+      </div>
+      <div id="workerStatus" class="status"></div>
+    </div>
+
+    <!-- Result Card -->
+    <div class="card">
+      <h2>3. Result & Zapier Auto-Send</h2>
+      <textarea id="resultBox" placeholder="AI का जवाब यहाँ दिखेगा... (आप यहाँ अपना टेक्स्ट भी पेस्ट करके टेस्ट कर सकते हैं)"></textarea>
+
+      <div class="btn-row">
+        <button class="secondary" onclick="copyResult()">📋 Result Copy karein</button>
+        <button class="purple" onclick="sendToWebhook()">🚀 Auto-Send to Webhook</button>
+      </div>
+      <div id="actionStatus" class="status"></div>
+    </div>
+  </div>
+
+  <script>
+    // Load saved settings on start
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("apiKey").value = localStorage.getItem("ai_v3_gemini_key") || "";
+      document.getElementById("webhookUrl").value = localStorage.getItem("ai_v3_webhook_url") || "";
+    });
+
+    function setStatus(id, msg, type = "") {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = "status " + type;
+    }
+
+    function saveSettings() {
+      const key = document.getElementById("apiKey").value.trim();
+      const hook = document.getElementById("webhookUrl").value.trim();
+      localStorage.setItem("ai_v3_gemini_key", key);
+      localStorage.setItem("ai_v3_webhook_url", hook);
+      setStatus("settingsStatus", "✅ Settings सेव हो गईं! (पेज रिफ्रेश करने पर भी रहेंगी)", "ok");
+    }
+
+    async function runWorker(workerNum) {
+      const key = (document.getElementById("apiKey").value || localStorage.getItem("ai_v3_gemini_key") || "").trim();
+      const task = document.getElementById("taskInput").value.trim();
+
+      if (!key) {
+        setStatus("workerStatus", "⚠️ पहले ऊपर Gemini API Key डालकर Save करें।", "err");
+        return;
+      }
+      if (!task) {
+        setStatus("workerStatus", "⚠️ पहले कोई मैसेज या टास्क लिखें।", "err");
+        return;
+      }
+
+      const prompt = workerNum === 1
+        ? `तुम एक ई-कॉमर्स कस्टमर सपोर्ट असिस्टेंट हो। नीचे दिए गए मैसेज का छोटा, मददगार और प्रोफेशनल जवाब हिंदी/Hinglish में लिखो:\n\n${task}`
+        : `नीचे दिए गए ई-कॉमर्स मैसेज का संक्षिप्त सारांश (Summary), कस्टमर का इरादा (Intent) और अगला एक्शन (Next Action) हिंदी में लिखो:\n\n${task}`;
+
+      setStatus("workerStatus", "⏳ Worker " + workerNum + " जवाब बना रहा है...");
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || "API Error");
+        }
+
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "कोई जवाब नहीं मिला।";
+        document.getElementById("resultBox").value = text;
+        setStatus("workerStatus", "✅ Worker " + workerNum + " का जवाब तैयार है!", "ok");
+      } catch (err) {
+        setStatus("workerStatus", "❌ Error: " + err.message, "err");
+      }
+    }
+
+    async function copyResult() {
+      const box = document.getElementById("resultBox");
+      const text = box.value.trim();
+      if (!text) {
+        setStatus("actionStatus", "⚠️ कॉपी करने के लिए Result बॉक्स खाली है।", "err");
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus("actionStatus", "✅ पूरा रिजल्ट कॉपी हो गया!", "ok");
+      } catch (e) {
+        // Fallback for older/restricted mobile browsers
+        box.select();
+        box.setSelectionRange(0, 99999);
+        const ok = document.execCommand("copy");
+        if (ok) {
+          setStatus("actionStatus", "✅ पूरा रिजल्ट कॉपी हो गया! (Fallback)", "ok");
+        } else {
+          setStatus("actionStatus", "⚠️ कॉपी नहीं हो सका, टेक्स्ट दबाकर मैन्युअल कॉपी करें।", "err");
+        }
+      }
+    }
+
+    async function sendToWebhook() {
+      const url = (document.getElementById("webhookUrl").value || localStorage.getItem("ai_v3_webhook_url") || "").trim();
+      const resultText = document.getElementById("resultBox").value.trim();
+      const taskText = document.getElementById("taskInput").value.trim();
+
+      if (!url) {
+        setStatus("actionStatus", "⚠️ पहले ऊपर Zapier Webhook URL डालकर Save करें।", "err");
+        return;
+      }
+      if (!resultText) {
+        setStatus("actionStatus", "⚠️ भेजने के लिए Result बॉक्स में कोई टेक्स्ट होना ज़रूरी है।", "err");
+        return;
+      }
+
+      setStatus("actionStatus", "⏳ Zapier पर डेटा भेजा जा रहा है...");
+
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({
+            app: "AI Company v3",
+            task: taskText,
+            result: resultText,
+            timestamp: new Date().toISOString()
+          })
+        });
+        setStatus("actionStatus", "✅ डेटा भेज दिया गया! अब Zapier में जाकर 'Test trigger' दबाएँ।", "ok");
+      } catch (err) {
+        setStatus("actionStatus", "❌ Webhook Error: " + err.message, "err");
+      }
+    }
+  </script>
+</body>
+</html>
