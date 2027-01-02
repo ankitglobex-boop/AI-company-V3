@@ -241,3 +241,26 @@
   </script>
 </body>
 </html>
+<script>
+// Google Sheet mein data bhejne wala function
+async function sendToGoogleSheet(productName, aiResult) {
+  const webhookUrl = "YOUR_NEW_ZAPIER_URL"; // <-- Yahan apna naya Zapier URL paste karein
+  const today = new Date().toISOString().split('T')[0];
+
+  try {
+    await fetch(webhookUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        Date: today,
+        Task: productName,
+        Result: aiResult
+      })
+    });
+    console.log("Google Sheet mein data bhej diya gaya!");
+  } catch (error) {
+    console.error("Webhook error:", error);
+  }
+}
+</script>
